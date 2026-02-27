@@ -123,6 +123,7 @@ function EERC() {
 
   // use eerc
   const {
+    isInitialized,
     owner,
     symbol,
     isAuditorKeySet,
@@ -159,6 +160,12 @@ function EERC() {
   const handleRegister = async () => {
     if (!isConnected || !address) {
       toast.error("Please connect your wallet first");
+      return;
+    }
+
+    // Ensure SDK is fully initialized before attempting registration
+    if (!isInitialized) {
+      toast.error("Encrypted ERC-20 is still initializing. Please try again in a moment.");
       return;
     }
 
@@ -436,7 +443,7 @@ function EERC() {
                 {!isRegistered && (
                   <button
                     onClick={handleRegister}
-                    disabled={isRegistering}
+                    disabled={isRegistering || !isInitialized}
                     className="w-full px-3 py-1.5 bg-primary dark:bg-primary text-primary-foreground radius-default hover:bg-primary/90 dark:hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 text-xs font-medium shadow-sm"
                   >
                     {isRegistering ? "Registering..." : "Register"}
