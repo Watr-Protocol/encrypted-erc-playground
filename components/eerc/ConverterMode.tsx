@@ -40,6 +40,7 @@ interface ConverterModeProps {
   decryptedBalance: bigint;
   refetchBalance: () => void;
   handlePrivateTransfer: (to: string, amount: string) => Promise<void>;
+  onSetAuditorKey?: () => void;
 }
 
 export function ConverterMode({
@@ -54,6 +55,7 @@ export function ConverterMode({
   decryptedBalance,
   refetchBalance,
   handlePrivateTransfer,
+  onSetAuditorKey,
 }: ConverterModeProps) {
   const [selectedOperation, setSelectedOperation] = useState<string>("deposit");
   const [depositAmount, setDepositAmount] = useState("");
@@ -114,7 +116,7 @@ export function ConverterMode({
   const formatAllowanceDisplay = (
     allowance: bigint | undefined,
     decimals: number | undefined,
-    symbol: string | undefined
+    symbol: string | undefined,
   ) => {
     if (!allowance || !decimals) return "Loading...";
 
@@ -186,6 +188,12 @@ export function ConverterMode({
   };
 
   const handleDeposit = async () => {
+    if (!isAuditorKeySet) {
+      toast.error(
+        "Auditor key is not set for this contract. Ask the admin to set it before depositing.",
+      );
+      return;
+    }
     if (!depositAmount) {
       toast.error("Please enter a valid deposit amount");
       return;
@@ -207,6 +215,12 @@ export function ConverterMode({
   };
 
   const handleWithdraw = async () => {
+    if (!isAuditorKeySet) {
+      toast.error(
+        "Auditor key is not set for this contract. Ask the admin to set it before withdrawing.",
+      );
+      return;
+    }
     if (!withdrawAmount) {
       toast.error("Please enter withdrawal amount");
       return;
@@ -222,7 +236,7 @@ export function ConverterMode({
       console.error("Withdraw failed:", error);
       const isUserRejected = (error as any)?.message?.includes("User rejected");
       toast.error(
-        isUserRejected ? "Transaction rejected" : "Withdrawal failed"
+        isUserRejected ? "Transaction rejected" : "Withdrawal failed",
       );
     } finally {
       setLoading("");
@@ -230,6 +244,12 @@ export function ConverterMode({
   };
 
   const handleTransfer = async () => {
+    if (!isAuditorKeySet) {
+      toast.error(
+        "Auditor key is not set for this contract. Ask the admin to set it before transferring.",
+      );
+      return;
+    }
     if (!transferAmount || !transferTo) {
       toast.error("Please enter transfer amount and recipient address");
       return;
@@ -265,7 +285,7 @@ export function ConverterMode({
   // Input validation for amounts (max 2 decimal places)
   const handleAmountChange = (
     value: string,
-    setter: (value: string) => void
+    setter: (value: string) => void,
   ) => {
     const trimmedValue = value.trim();
     if (/^\d*\.?\d{0,2}$/.test(trimmedValue)) {
@@ -344,12 +364,28 @@ export function ConverterMode({
                 <Label className="text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wider">
                   Auditor Key Set
                 </Label>
-                <Badge
-                  variant={isAuditorKeySet ? "default" : "secondary"}
-                  className="text-xs"
-                >
-                  {isAuditorKeySet ? "Yes" : "No"}
-                </Badge>
+                <div className="flex items-center gap-2">
+                  <Badge
+                    variant={isAuditorKeySet ? "default" : "secondary"}
+                    className="text-xs"
+                  >
+                    {isAuditorKeySet ? "Yes" : "No"}
+                  </Badge>
+                  {!isAuditorKeySet &&
+                    onSetAuditorKey &&
+                    address &&
+                    owner &&
+                    address.toLowerCase() === owner.toLowerCase() && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-[11px] px-2"
+                        onClick={onSetAuditorKey}
+                      >
+                        Set Auditor Key
+                      </Button>
+                    )}
+                </div>
               </div>
             </div>
           </CardContent>
@@ -408,7 +444,7 @@ export function ConverterMode({
                       {formatAllowanceDisplay(
                         erc20Allowance,
                         erc20Decimals,
-                        erc20Symbol
+                        erc20Symbol,
                       )}
                     </div>
                     <Button

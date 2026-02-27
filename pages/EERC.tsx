@@ -62,7 +62,7 @@ function EERC() {
       window.history.replaceState(
         {},
         "",
-        `${location.pathname}?${newParams.toString()}`
+        `${location.pathname}?${newParams.toString()}`,
       );
     }
   }, [location.search, location.pathname]);
@@ -74,7 +74,7 @@ function EERC() {
     window.history.replaceState(
       {},
       "",
-      `${window.location.pathname}?${params.toString()}`
+      `${window.location.pathname}?${params.toString()}`,
     );
   }, [mode]);
 
@@ -87,7 +87,7 @@ function EERC() {
           onClick: () =>
             window.open(
               `${EXPLORER_BASE_URL_TX}${transactionReceipt?.transactionHash}`,
-              "_blank"
+              "_blank",
             ),
         },
       });
@@ -137,7 +137,7 @@ function EERC() {
     publicClient as CompatiblePublicClient,
     walletClient as CompatibleWalletClient,
     mode === "converter" ? CONTRACTS.EERC_CONVERTER : CONTRACTS.EERC_STANDALONE,
-    CIRCUIT_CONFIG
+    CIRCUIT_CONFIG,
   );
 
   // Removed: EERC state debug logs
@@ -290,7 +290,7 @@ function EERC() {
     setTransactionType("Private Transferring");
     try {
       const { isRegistered: isToRegistered } = await isAddressRegistered(
-        to as `0x${string}`
+        to as `0x${string}`,
       );
       if (!isToRegistered) {
         toast.error("Recipient is not registered");
@@ -385,7 +385,7 @@ function EERC() {
   };
 
   return (
-    <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
+    <main className="min-h-screen">
       {!isConnected ? (
         <div className="container mx-auto px-6 py-16 max-w-7xl">
           <div className="text-center">
@@ -402,11 +402,11 @@ function EERC() {
               />
             </div>
             <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-100 mb-3">
-              Encrypted WATR Toolkit
+              Encrypted ERC-20
             </h1>
             <p className="text-gray-600 dark:text-slate-400 mb-8">
-              Professional cryptographic tools for secure blockchain
-              transactions
+              Encrypted ERC-20 transfers for WATR testnet tokens. Connect your
+              wallet to start using privacy-preserving balances and transfers.
             </p>
             <ConnectButton />
           </div>
@@ -471,43 +471,44 @@ function EERC() {
                 )}
               </div>
 
-              {/* Auditor Key Status - Only show in converter mode */}
-              {mode === "converter" && (
-                <div className="bg-white dark:bg-slate-800/50 radius-lg border border-gray-200 dark:border-slate-700/50 p-4 backdrop-blur-sm dark:shadow-lg">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wider">
-                      Auditor Key
-                    </span>
-                    <div
-                      className={`w-2 h-2 rounded-full ${
-                        isAuditorKeySet
-                          ? "bg-emerald-500 dark:bg-emerald-400"
-                          : "bg-red-500 dark:bg-red-400"
-                      }`}
-                    />
-                  </div>
-                  <div className="text-sm font-semibold text-gray-900 dark:text-slate-100 mb-2">
-                    {isAuditorKeySet ? "Set" : "Not Set"}
-                  </div>
-                  {isRegistered && !isAuditorKeySet && (
-                    <button
-                      onClick={handleSetAuditorKey}
-                      disabled={
-                        isTransactionPending ||
-                        address?.toLowerCase() !== owner?.toLowerCase()
-                      }
-                      className="w-full px-3 py-1.5 bg-primary text-primary-foreground radius-default hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 text-xs font-medium"
-                    >
-                      {isTransactionPending &&
-                      transactionType === "Setting Auditor Key"
-                        ? "Setting..."
-                        : address?.toLowerCase() !== owner?.toLowerCase()
+              {/* Auditor Key Status - applies to current mode contract */}
+              <div className="bg-white dark:bg-slate-800/50 radius-lg border border-gray-200 dark:border-slate-700/50 p-4 backdrop-blur-sm dark:shadow-lg">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wider">
+                    Auditor Key
+                  </span>
+                  <div
+                    className={`w-2 h-2 rounded-full ${
+                      isAuditorKeySet
+                        ? "bg-emerald-500 dark:bg-emerald-400"
+                        : "bg-red-500 dark:bg-red-400"
+                    }`}
+                  />
+                </div>
+                <div className="text-xs text-gray-500 dark:text-slate-400 mb-1 capitalize">
+                  {mode} contract
+                </div>
+                <div className="text-sm font-semibold text-gray-900 dark:text-slate-100 mb-2">
+                  {isAuditorKeySet ? "Set" : "Not Set"}
+                </div>
+                {isRegistered && !isAuditorKeySet && (
+                  <button
+                    onClick={handleSetAuditorKey}
+                    disabled={
+                      isTransactionPending ||
+                      address?.toLowerCase() !== owner?.toLowerCase()
+                    }
+                    className="w-full px-3 py-1.5 bg-primary text-primary-foreground radius-default hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 text-xs font-medium"
+                  >
+                    {isTransactionPending &&
+                    transactionType === "Setting Auditor Key"
+                      ? "Setting..."
+                      : address?.toLowerCase() !== owner?.toLowerCase()
                         ? "Only Owner Can Set"
                         : "Set Auditor Key"}
-                    </button>
-                  )}
-                </div>
-              )}
+                  </button>
+                )}
+              </div>
 
               {/* Current Mode */}
               <div className="bg-white dark:bg-slate-800/50 radius-lg border border-gray-200 dark:border-slate-700/50 p-4 backdrop-blur-sm dark:shadow-lg">
@@ -680,6 +681,7 @@ function EERC() {
               decryptedBalance={decryptedBalance}
               isDecryptionKeySet={isDecryptionKeySet}
               refetchBalance={refetchEncryptedBalance}
+              onSetAuditorKey={handleSetAuditorKey}
             />
           ) : (
             <ConverterMode
@@ -694,6 +696,7 @@ function EERC() {
               decryptedBalance={decryptedBalance}
               refetchBalance={refetchEncryptedBalance}
               handlePrivateTransfer={handlePrivateTransfer}
+              onSetAuditorKey={handleSetAuditorKey}
             />
           )}
         </div>

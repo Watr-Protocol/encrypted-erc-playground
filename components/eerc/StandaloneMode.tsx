@@ -39,6 +39,7 @@ interface StandaloneModeProps {
   decryptedBalance: bigint;
   isDecryptionKeySet: boolean;
   refetchBalance: () => void;
+  onSetAuditorKey?: () => void;
 }
 
 export function StandaloneMode({
@@ -55,6 +56,7 @@ export function StandaloneMode({
   decryptedBalance,
   isDecryptionKeySet,
   refetchBalance,
+  onSetAuditorKey,
 }: StandaloneModeProps) {
   const { address } = useAccount();
   const [selectedOperation, setSelectedOperation] = useState<string>("mint");
@@ -72,6 +74,12 @@ export function StandaloneMode({
   };
 
   const handleMint = async () => {
+    if (!isAuditorKeySet) {
+      toast.error(
+        "Auditor key is not set for this contract. Ask the admin to set it before minting.",
+      );
+      return;
+    }
     if (!mintAmount) {
       toast.error("Please enter amount to mint");
       return;
@@ -93,6 +101,12 @@ export function StandaloneMode({
   };
 
   const handleBurn = async () => {
+    if (!isAuditorKeySet) {
+      toast.error(
+        "Auditor key is not set for this contract. Ask the admin to set it before burning.",
+      );
+      return;
+    }
     if (!burnAmount || !decimals) {
       toast.error("Please enter amount to burn");
       return;
@@ -114,6 +128,12 @@ export function StandaloneMode({
   };
 
   const handleTransfer = async () => {
+    if (!isAuditorKeySet) {
+      toast.error(
+        "Auditor key is not set for this contract. Ask the admin to set it before transferring.",
+      );
+      return;
+    }
     if (!transferAmount || !transferTo) {
       toast.error("Please fill in all fields");
       return;
@@ -220,12 +240,28 @@ export function StandaloneMode({
                 <Label className="text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wider">
                   Auditor Key Set
                 </Label>
-                <Badge
-                  variant={isAuditorKeySet ? "default" : "secondary"}
-                  className="text-xs"
-                >
-                  {isAuditorKeySet ? "Yes" : "No"}
-                </Badge>
+                <div className="flex items-center gap-2">
+                  <Badge
+                    variant={isAuditorKeySet ? "default" : "secondary"}
+                    className="text-xs"
+                  >
+                    {isAuditorKeySet ? "Yes" : "No"}
+                  </Badge>
+                  {!isAuditorKeySet &&
+                    onSetAuditorKey &&
+                    address &&
+                    owner &&
+                    address.toLowerCase() === owner.toLowerCase() && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-[11px] px-2"
+                        onClick={onSetAuditorKey}
+                      >
+                        Set Auditor Key
+                      </Button>
+                    )}
+                </div>
               </div>
             </div>
           </CardContent>
