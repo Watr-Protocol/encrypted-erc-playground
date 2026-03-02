@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useReadContract, useWriteContract, useAccount } from "wagmi";
 import { toast } from "sonner";
-import { isAddress } from "viem";
+import { isAddress, parseUnits } from "viem";
 import {
   Card,
   CardContent,
@@ -27,6 +27,11 @@ import {
 import { formatDisplayAmount } from "../../utils/helpers";
 import { CONTRACTS } from "../../config/contracts";
 import { DEMO_TOKEN_ABI, MAX_UINT256 } from "../../utils/constants";
+import {
+  COPPER_TOKEN_ABI,
+  COPPER_TOKEN_DECIMALS,
+  COPPER_TOKEN_ADDRESS,
+} from "../../config/copperToken";
 
 interface ConverterModeProps {
   showEncryptedDetails: boolean;
@@ -97,16 +102,6 @@ export function ConverterMode({
     functionName: "decimals",
   }) as { data: number };
 
-  // Read timeUntilNextRequest for demo token
-  const { data: timeUntilNextRequest, refetch: refetchTimeUntilNextRequest } =
-    useReadContract({
-      address: CONTRACTS.ERC20,
-      abi: DEMO_TOKEN_ABI,
-      functionName: "timeUntilNextRequest",
-      args: address ? [address] : undefined,
-      query: { enabled: Boolean(address) },
-    }) as { data: bigint; refetch: () => void };
-
   const handleCopy = async (text: string, id: string) => {
     await navigator.clipboard.writeText(text);
     setCopied(id);
@@ -160,26 +155,36 @@ export function ConverterMode({
   };
 
   const handleRequestTokens = async () => {
+    if (!address) {
+      toast.error("Connect your wallet to request Copper Tokens.");
+      return;
+    }
+
+    // Use either the on-chain decimals (if loaded) or the known constant.
+    const decimals = erc20Decimals ?? COPPER_TOKEN_DECIMALS;
+
     try {
       setLoading("request");
-      toast.info("Requesting test tokens...");
+      toast.info("Requesting 100 Copper Tokens...");
+
+      const amount = parseUnits("100", decimals);
 
       writeContract({
-        address: CONTRACTS.ERC20,
-        abi: DEMO_TOKEN_ABI,
-        functionName: "requestTokens",
+        address: COPPER_TOKEN_ADDRESS,
+        abi: COPPER_TOKEN_ABI,
+        functionName: "mintLimited",
+        args: [address, amount],
       });
 
-      toast.success("Token request submitted successfully!");
+      toast.success("Copper token request submitted successfully!");
 
-      // Refresh balances and time after a delay
+      // Refresh balance after a short delay
       setTimeout(() => {
         refetchErc20Balance();
-        refetchTimeUntilNextRequest();
       }, 2000);
     } catch (error) {
-      console.error("Request tokens failed:", error);
-      toast.error("Token request failed. Please try again.");
+      console.error("Request Copper Tokens failed:", error);
+      toast.error("Copper token request failed. Please try again.");
     } finally {
       setTimeout(() => {
         setLoading("");
@@ -461,31 +466,22 @@ export function ConverterMode({
 
                 <div className="space-y-2">
                   <Label className="text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wider">
-                    Request Test Tokens
+                    Request Copper Tokens
                   </Label>
                   <div className="flex items-center gap-2">
                     <div className="text-xs text-gray-600 dark:text-slate-400 flex-1">
-                      {timeUntilNextRequest &&
-                      typeof timeUntilNextRequest === "bigint" &&
-                      timeUntilNextRequest > 0n
-                        ? `Next in ${timeUntilNextRequest.toString()}s`
-                        : "Ready to request"}
+                      Request 100 Copper Tokens to test converter mode.
                     </div>
                     <Button
                       onClick={handleRequestTokens}
                       variant="outline"
                       size="sm"
                       className="h-7 text-xs shadow-sm"
-                      disabled={
-                        loading === "request" ||
-                        (timeUntilNextRequest !== undefined &&
-                          typeof timeUntilNextRequest === "bigint" &&
-                          timeUntilNextRequest > 0n)
-                      }
+                      disabled={loading === "request"}
                     >
                       {loading === "request"
                         ? "Requesting..."
-                        : "Request ERC-20"}
+                        : "Request Copper Tokens"}
                     </Button>
                   </div>
                 </div>
