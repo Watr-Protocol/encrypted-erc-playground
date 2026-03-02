@@ -16,7 +16,6 @@ import {
   IconArrowsExchange,
 } from "@tabler/icons-react";
 import { navigationConfig } from "@/utils/router";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { WalletButton } from "@/components/wallet/WalletButton";
 
 const iconMap = {
@@ -142,7 +141,6 @@ export function AppShell() {
           </div>
           <div className="ml-auto flex items-center gap-4">
             <WalletButton />
-            <ThemeToggle />
           </div>
         </header>
         <div className="flex flex-1 flex-col bg-background/50 min-h-screen">
