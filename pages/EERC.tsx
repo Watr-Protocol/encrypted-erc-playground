@@ -165,7 +165,9 @@ function EERC() {
 
     // Ensure SDK is fully initialized before attempting registration
     if (!isInitialized) {
-      toast.error("Encrypted ERC-20 is still initializing. Please try again in a moment.");
+      toast.error(
+        "Encrypted ERC-20 is still initializing. Please try again in a moment.",
+      );
       return;
     }
 
