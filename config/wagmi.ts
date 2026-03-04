@@ -20,7 +20,7 @@ export const watrTestnet = defineChain({
   blockExplorers: {
     default: {
       name: 'WATR Explorer',
-      url: 'https://explorer-watr-testnet.cogitus.io/tx/',
+      url: 'https://explorer.testnet.watr.org',
     },
   },
 });

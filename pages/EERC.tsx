@@ -22,7 +22,6 @@ import {
   useWalletClient,
 } from "wagmi";
 import { watrTestnet } from "../config/wagmi";
-import { ConnectButton } from "@rainbow-me/rainbowkit";
 import {
   CIRCUIT_CONFIG,
   CONTRACTS,
@@ -417,7 +416,6 @@ function EERC() {
               Encrypted ERC-20 transfers for WATR testnet tokens. Connect your
               wallet to start using privacy-preserving balances and transfers.
             </p>
-            <ConnectButton />
           </div>
         </div>
       ) : (
