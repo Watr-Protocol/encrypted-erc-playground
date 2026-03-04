@@ -139,30 +139,31 @@ npm run preview
 
 ## 📜 Smart Contracts
 
-**Network:** WATR Testnet (Chain ID: 1002)  
-**Deployment Date:** October 1, 2025
+**Network:** WATR Testnet (Chain ID: 92870)  
+**Source of truth:** `config/contracts.ts`
 
 <details>
 <summary><b>📋 Contract Addresses</b></summary>
 
 ### Main Contracts
 
-| Contract               | Address                                      |
-| ---------------------- | -------------------------------------------- |
-| **eWATR (Standalone)** | `0x5BB4B5Bd01A5FA7725c546D9b7b3CF0546211cAc` |
-| **EERC Converter**     | `0xdc0dfB1699AB187586A06Fd6503E0e28A44B781D` |
-| **Test ERC20**         | `0xdD70d1c83899c700D357d1c44E1b922972e6eB0d` |
-| **Registrar**          | `0xE1a3A0C37AA8c24Ad1f8063fBdc53D985bB6C7e9` |
+| Contract                      | Address                                      |
+| ----------------------------- | -------------------------------------------- |
+| **eERC Standalone (eWATR)**   | `0xd0D392d5f4a05505682d52A66F88675BeF94b2BB` |
+| **eERC Converter**            | `0x7E0e710182f4f9A7Ef6337612adccAA2387a783e` |
+| **Test ERC20 (Copper Token)** | `0xcAF06D243780d7B47FC2CAbaFAEE03Ecd0c45183` |
+| **Registrar**                 | `0x4b61EbA6C1041FD5988F1F4bF034d07BD0E7CFb2` |
+| **BabyJubJub Library**        | `0xcc57d77907b59198BBbaa39DE665f175eD246d79` |
 
 ### Verifier Contracts
 
 | Operation        | Address                                      |
 | ---------------- | -------------------------------------------- |
-| **Registration** | `0x309D6bDA5CeE45DF2Ec5044a506eCF86126fe4a9` |
-| **Mint**         | `0x774A9b91B323DD2457DA8612a1ADE1DCBFaF7705` |
-| **Transfer**     | `0x3ac614BacE1cDE705BfC1d70282d65A1AC3b09d0` |
-| **Withdraw**     | `0x7ef62EDc224790F8B520649E1838E791B7998D1A` |
-| **Burn**         | `0x49c1B754Fc208c426CCEa19571fCA440EF663A05` |
+| **Registration** | `0x485E3b1c4A88f94c3668c51bBE263Ee67aE6f278` |
+| **Mint**         | `0xe7362a0e2c469999c7E28a84c9E04A7b6C9594B0` |
+| **Transfer**     | `0xD07d5B15Ab6f95fC5d71f9B400dDB5760D92Beb2` |
+| **Withdraw**     | `0x45c3060dEd588cB0387ddac6F24dDb238D0DA9b1` |
+| **Burn**         | `0xBF9ef079758A434330640F5bfC60950b119720c8` |
 
 </details>
 
@@ -199,80 +200,80 @@ npm run preview
 
 ```
 encrypt-erc/
-├── components/          # React components
-│   ├── eerc/           # EERC-specific components
-│   ├── operations/     # Mint, Transfer, Burn, etc.
-│   ├── wallet/         # Wallet connection
-│   └── ui/             # Reusable UI components
-├── config/             # Contract addresses & configs
-├── pages/              # Page components
-├── stores/             # State management (Zustand)
-├── utils/              # Helper functions
-├── public/             # Circuit files (.wasm, .zkey)
-└── styles/             # Global styles
+├── components/           # React components
+│   ├── eerc/             # eERC mode UIs (Standalone / Converter)
+│   ├── operations/       # Legacy operation components (mint, burn, transfer, etc.)
+│   ├── wallet/           # Wallet connection and status
+│   └── ui/               # Reusable UI primitives (buttons, cards, sidebar, etc.)
+├── config/               # Contract addresses, circuits, wagmi/rainbowkit config
+├── pages/                # Page components (main eERC page, ECC playground, etc.)
+├── stores/               # State management (Zustand)
+├── utils/                # Helper functions and constants
+├── public/               # Circuit files (.wasm, .zkey) used by the eERC SDK
+└──
 ```
+
+The React SPA only type-checks and lints the code at the repo root. The `contract-context/` Hardhat project is intentionally excluded from the root TypeScript and ESLint configs and should be treated as a standalone reference for contracts and circuits.
 
 ---
 
-## 🎯 Operations Guide
+## 🎯 Operations Guide and End-to-End Flow
 
-<table>
-<tr>
-<td width="50%">
+### 1️⃣ Registration (one-time)
 
-### 1️⃣ Registration
+- Connect your wallet to **WATR Testnet**.
+- On the main `EERC` page, click **Register** in the top status bar.
+- Wait for the registration transaction to confirm.
 
-**One-time setup**
+### 2️⃣ Generate Decryption Key
 
-- Generate ZK credentials
-- Register on-chain
+- After registration, click **Generate** in the Decryption Key card.
+- The key is stored locally in the browser and never sent on-chain.
+- Required to decrypt balances and generate proofs.
 
-### 2️⃣ Mint (Standalone)
+### 3️⃣ Configure Auditor Key (per mode)
 
-**Create encrypted tokens**
+- Only the **contract owner** can set the auditor key.
+- You must set it **separately** for:
+  - Standalone eERC contract (Standalone Mode).
+  - Converter eERC contract (Converter Mode).
+- Until the auditor key is set, all private operations (mint, burn, deposit, withdraw, transfer) will be blocked with clear UI messages.
 
-- Enter amount
-- Generate proof
-- Confirm transaction
+### 4️⃣ Standalone Mode: Private Mint, Burn, Transfer
 
-### 3️⃣ Deposit (Converter)
+1. Switch to **Standalone Mode** (mode card or URL `?mode=standalone`).
+2. Ensure:
+   - You are registered.
+   - You have generated a decryption key.
+   - The auditor key is set for the standalone contract.
+3. Use the `StandaloneMode` panel to:
+   - **Mint** encrypted tokens (owner flow).
+   - **Burn** encrypted tokens (private transfer to identity point `(0, 1)`).
+   - **Transfer** privately to another registered address.
 
-**Wrap public tokens**
+### 5️⃣ Converter Mode: Deposit, Withdraw, Private Transfer
 
-- Approve ERC-20
-- Deposit amount
-- Receive encrypted balance
+1. Switch to **Converter Mode** (URL `?mode=converter`).
+2. Ensure the converter’s auditor key is set.
+3. Use the `ConverterMode` panel to:
+   - **Request Copper Tokens** via the faucet button (calls `mintLimited` on the Copper Token for a fixed 100 token amount).
+   - **Approve All** to grant the converter unlimited ERC-20 allowance.
+   - **Deposit & Encrypt** to move ERC-20 into private eERC.
+   - **Decrypt & Withdraw** to move eERC back to public ERC-20.
+   - **Transfer Encrypted Tokens** to another registered user.
 
-</td>
-<td width="50%">
+### 6️⃣ Transaction Status and Explorer Links
 
-### 4️⃣ Transfer
+- The top status bar shows:
+  - Registration, Decryption Key, Auditor Key, Active Mode, and Transaction state.
+- When a transaction is pending:
+  - A transaction banner shows the hash and type (e.g., “Private Depositing”).
+  - A **View on Explorer** link opens `https://explorer.testnet.watr.org/tx/{hash}`.
 
-**Send privately**
+For full persona-based flows (Owner, User A/B, optional Auditor), see:
 
-- Enter recipient's public key
-- Enter amount
-- Both balances updated privately
-
-### 5️⃣ Withdraw
-
-**Convert to public**
-
-- Enter amount
-- Proof generated
-- Receive ERC-20 tokens
-
-### 6️⃣ Burn
-
-**Destroy tokens**
-
-- Enter amount
-- Permanent deletion
-- Balance reduced
-
-</td>
-</tr>
-</table>
+- `docs/create.md`
+- `docs/user-guide.md`
 
 ---
 
@@ -280,14 +281,16 @@ encrypt-erc/
 
 ### Network Setup
 
-Add WATR Testnet to MetaMask:
+Add WATR Testnet to MetaMask (matches `config/wagmi.ts`):
 
 ```json
 {
-  "chainId": 1002,
+  "chainId": 92870,
   "chainName": "WATR Testnet",
-  "rpcUrls": ["https://rpc-watr-testnet.cogitus.io"],
-  "blockExplorerUrls": ["https://explorer-watr-testnet.cogitus.io"],
+  "rpcUrls": [
+    "https://rpc.testnet.watr.org/XQaJWUCOGOXaPJOt4ros/ext/bc/2ZZiR6T2sJjebQguABb53rRpzme8zfK4R9zt5vMM8MX1oUm3g/rpc"
+  ],
+  "blockExplorerUrls": ["https://explorer.testnet.watr.org"],
   "nativeCurrency": {
     "name": "WATR",
     "symbol": "WATR",
@@ -301,8 +304,9 @@ Add WATR Testnet to MetaMask:
 Create `.env` file:
 
 ```bash
-# Add any required environment variables here
-VITE_CHAIN_ID=1002
+
+# RainbowKit/AppKit project ID used for WalletConnect
+VITE_REOWN_PROJECT_ID=your_walletconnect_project_id
 ```
 
 ---
@@ -321,12 +325,15 @@ VITE_CHAIN_ID=1002
 
 ### Circuit Files
 
-All circuit files are in `public/` directory:
+All circuit files are in the `public/` directory and wired via `CIRCUIT_CONFIG` in `config/contracts.ts`:
 
-- `*Circuit.wasm` - Witness generation
-- `*Circuit.groth16.zkey` - Proving keys
+- `RegistrationCircuit.wasm` / `RegistrationCircuit.groth16.zkey`
+- `MintCircuit.wasm` / `MintCircuit.groth16.zkey`
+- `TransferCircuit.wasm` / `TransferCircuit.groth16.zkey`
+- `WithdrawCircuit.wasm` / `WithdrawCircuit.groth16.zkey`
+- `BurnCircuit.wasm` / `BurnCircuit.groth16.zkey`
 
-**Important:** After regenerating circuits, update both WASM and zkey files to avoid proof mismatches.
+**Important:** After regenerating circuits, update both `.wasm` and `.zkey` files and keep names/paths in sync with `CIRCUIT_CONFIG` to avoid proof mismatches.
 
 ---
 
