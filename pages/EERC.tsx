@@ -627,13 +627,13 @@ function EERC() {
                       Standalone Mode
                     </h3>
                     <p className="text-gray-600 dark:text-slate-300 text-sm leading-relaxed">
-                      Create and manage encrypted tokens independently. In this
-                      mode, you can mint new encrypted tokens directly to any
-                      address, burn your existing tokens, and perform private
-                      transfers between addresses. All operations use elliptic
-                      curve cryptography to ensure complete privacy - only the
-                      intended recipient can decrypt and view their token
-                      balance.
+                      Create and manage encrypted tokens in a dedicated,
+                      standalone contract. In this mode, the contract owner
+                      (admin) mints encrypted tokens to users, and registered
+                      users can then burn and privately transfer their balances.
+                      All operations use elliptic curve cryptography to ensure
+                      complete privacy — only the intended recipient can decrypt
+                      and view their token balance.
                     </p>
                   </div>
                 </div>

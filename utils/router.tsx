@@ -34,13 +34,13 @@ const RouterErrorBoundary = () => (
 // Route definitions
 export const router = createBrowserRouter([
   {
-    path: "/v2",
+    path: "/",
     element: <AppShell />,
     errorElement: <RouterErrorBoundary />,
     children: [
       {
         index: true,
-        element: <Navigate to="/v2/ewatr?mode=standalone" replace />,
+        element: <Navigate to="/ewatr?mode=standalone" replace />,
       },
       {
         path: "ewatr",
@@ -53,18 +53,14 @@ export const router = createBrowserRouter([
     ],
   },
   {
-    path: "/",
-    element: <Navigate to="/v2" replace />,
-  },
-  {
     path: "*",
-    element: <Navigate to="/v2/ewatr?mode=standalone" replace />,
+    element: <Navigate to="/ewatr?mode=standalone" replace />,
   },
 ]);
 
 // Navigation utilities
 export const routes = {
-  eerc: "/v2/ewatr",
+  eerc: "/ewatr",
 } as const;
 
 export type RouteKey = keyof typeof routes;
@@ -74,13 +70,13 @@ export const navigationConfig = [
   {
     key: "eerc" as RouteKey,
     label: "Standalone Mode",
-    path: "/v2/ewatr?mode=standalone",
+    path: "/ewatr?mode=standalone",
     icon: "coins",
   },
   {
     key: "eerc-converter" as const,
     label: "Converter Mode",
-    path: "/v2/ewatr?mode=converter",
+    path: "/ewatr?mode=converter",
     icon: "exchange",
   },
 ];
