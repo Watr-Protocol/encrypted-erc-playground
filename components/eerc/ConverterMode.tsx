@@ -1,5 +1,10 @@
-import { useState } from "react";
-import { useReadContract, useWriteContract, useAccount } from "wagmi";
+import { useEffect, useState } from "react";
+import {
+  useAccount,
+  useReadContract,
+  useWaitForTransactionReceipt,
+  useWriteContract,
+} from "wagmi";
 import { toast } from "sonner";
 import { isAddress, parseUnits } from "viem";
 import {
@@ -43,7 +48,6 @@ interface ConverterModeProps {
   isAuditorKeySet: boolean;
   encryptedBalance: bigint[];
   decryptedBalance: bigint;
-  refetchBalance: () => void;
   handlePrivateTransfer: (to: string, amount: string) => Promise<void>;
   onSetAuditorKey?: () => void;
 }
@@ -58,7 +62,6 @@ export function ConverterMode({
   isAuditorKeySet,
   encryptedBalance,
   decryptedBalance,
-  refetchBalance,
   handlePrivateTransfer,
   onSetAuditorKey,
 }: ConverterModeProps) {
@@ -71,7 +74,11 @@ export function ConverterMode({
   const [loading, setLoading] = useState<string>("");
 
   const { address } = useAccount();
-  const { writeContract } = useWriteContract();
+  const { writeContractAsync: writeApprove } = useWriteContract();
+  const { writeContractAsync: writeRequestTokens } = useWriteContract();
+
+  const [approveHash, setApproveHash] = useState<`0x${string}` | undefined>();
+  const [requestHash, setRequestHash] = useState<`0x${string}` | undefined>();
 
   // Read ERC20 token data
   const { data: erc20Balance, refetch: refetchErc20Balance } = useReadContract({
@@ -102,6 +109,18 @@ export function ConverterMode({
     functionName: "decimals",
   }) as { data: number };
 
+  const { isSuccess: approveSuccess } = useWaitForTransactionReceipt({
+    hash: approveHash,
+    query: { enabled: Boolean(approveHash) },
+    confirmations: 1,
+  });
+
+  const { isSuccess: requestSuccess } = useWaitForTransactionReceipt({
+    hash: requestHash,
+    query: { enabled: Boolean(requestHash) },
+    confirmations: 1,
+  });
+
   const handleCopy = async (text: string, id: string) => {
     await navigator.clipboard.writeText(text);
     setCopied(id);
@@ -131,26 +150,20 @@ export function ConverterMode({
       setLoading("approve");
       toast.info("Approve in progress...");
 
-      writeContract({
+      const hash = await writeApprove({
         address: CONTRACTS.ERC20,
         abi: DEMO_TOKEN_ABI,
         functionName: "approve",
         args: [CONTRACTS.EERC_CONVERTER, MAX_UINT256],
       });
 
+      setApproveHash(hash);
       toast.success("Approval transaction submitted successfully!");
-
-      // Refresh allowance after a delay
-      setTimeout(() => {
-        refetchAllowance();
-      }, 2000);
     } catch (error) {
       console.error("Approval failed:", error);
       toast.error("Approval transaction failed. Please try again.");
     } finally {
-      setTimeout(() => {
-        setLoading("");
-      }, 2000);
+      setLoading("");
     }
   };
 
@@ -169,28 +182,34 @@ export function ConverterMode({
 
       const amount = parseUnits("100", decimals);
 
-      writeContract({
+      const hash = await writeRequestTokens({
         address: COPPER_TOKEN_ADDRESS,
         abi: COPPER_TOKEN_ABI,
         functionName: "mintLimited",
         args: [address, amount],
       });
 
+      setRequestHash(hash);
       toast.success("Copper token request submitted successfully!");
-
-      // Refresh balance after a short delay
-      setTimeout(() => {
-        refetchErc20Balance();
-      }, 2000);
     } catch (error) {
       console.error("Request Copper Tokens failed:", error);
       toast.error("Copper token request failed. Please try again.");
     } finally {
-      setTimeout(() => {
-        setLoading("");
-      }, 2000);
+      setLoading("");
     }
   };
+
+  useEffect(() => {
+    if (approveSuccess) {
+      refetchAllowance();
+    }
+  }, [approveSuccess, refetchAllowance]);
+
+  useEffect(() => {
+    if (requestSuccess) {
+      refetchErc20Balance();
+    }
+  }, [requestSuccess, refetchErc20Balance]);
 
   const handleDeposit = async () => {
     if (!isAuditorKeySet) {
@@ -208,8 +227,6 @@ export function ConverterMode({
       setLoading("deposit");
       await handlePrivateDeposit(depositAmount);
       setDepositAmount("");
-      refetchBalance();
-      refetchErc20Balance();
     } catch (error) {
       console.error("Deposit failed:", error);
       const isUserRejected = (error as any)?.details?.includes("User rejected");
@@ -235,8 +252,6 @@ export function ConverterMode({
       setLoading("withdraw");
       await handlePrivateWithdraw(withdrawAmount);
       setWithdrawAmount("");
-      refetchBalance();
-      refetchErc20Balance();
     } catch (error) {
       console.error("Withdraw failed:", error);
       const isUserRejected = (error as any)?.message?.includes("User rejected");
@@ -277,7 +292,6 @@ export function ConverterMode({
       await handlePrivateTransfer(transferTo, transferAmount);
       setTransferAmount("");
       setTransferTo("");
-      refetchBalance();
     } catch (error) {
       console.error("Transfer failed:", error);
       const isUserRejected = (error as any)?.details?.includes("User rejected");

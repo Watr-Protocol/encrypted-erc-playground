@@ -78,27 +78,6 @@ function EERC() {
     );
   }, [mode]);
 
-  useEffect(() => {
-    if (txHash && isSuccess && transactionReceipt) {
-      toast.success("Transaction successful", {
-        description: `Hash: ${transactionReceipt?.transactionHash}`,
-        action: {
-          label: "View on Explorer",
-          onClick: () =>
-            window.open(
-              `${EXPLORER_BASE_URL_TX}${transactionReceipt?.transactionHash}`,
-              "_blank",
-            ),
-        },
-      });
-
-      setTxHash("" as `0x${string}`);
-      setIsRegistering(false);
-      setIsTransactionPending(false);
-      setTransactionType("");
-    }
-  }, [txHash, isSuccess, transactionReceipt]);
-
   const { address, isConnected } = useAccount();
   const publicClient = usePublicClient({ chainId: watrTestnet.id });
   const { data: walletClient } = useWalletClient();
@@ -156,6 +135,44 @@ function EERC() {
     refetchBalance: refetchEncryptedBalance,
   } = useEncryptedBalance(mode === "converter" ? CONTRACTS.ERC20 : undefined);
 
+  useEffect(() => {
+    if (txHash && isSuccess && transactionReceipt) {
+      if (refetchEncryptedBalance) {
+        refetchEncryptedBalance();
+      }
+
+      if (
+        transactionType === "Private Depositing" ||
+        transactionType === "Private Withdrawing"
+      ) {
+        refetchErc20Balance();
+      }
+
+      toast.success("Transaction successful", {
+        description: `Hash: ${transactionReceipt?.transactionHash}`,
+        action: {
+          label: "View on Explorer",
+          onClick: () =>
+            window.open(
+              `${EXPLORER_BASE_URL_TX}${transactionReceipt?.transactionHash}`,
+              "_blank",
+            ),
+        },
+      });
+
+      setTxHash("" as `0x${string}`);
+      setIsRegistering(false);
+      setIsTransactionPending(false);
+      setTransactionType("");
+    }
+  }, [
+    txHash,
+    isSuccess,
+    transactionReceipt,
+    transactionType,
+    refetchEncryptedBalance,
+    refetchErc20Balance,
+  ]);
   // Handle wallet registration
   const handleRegister = async () => {
     if (!isConnected || !address) {
@@ -247,9 +264,6 @@ function EERC() {
     try {
       const { transactionHash } = await privateMint(address, amount);
       setTxHash(transactionHash as `0x${string}`);
-      if (refetchEncryptedBalance) {
-        refetchEncryptedBalance();
-      }
     } catch (error) {
       console.error(error);
       toast.error("Minting failed");
@@ -270,9 +284,6 @@ function EERC() {
     try {
       const { transactionHash } = await privateBurn(amount);
       setTxHash(transactionHash as `0x${string}`);
-      if (refetchEncryptedBalance) {
-        refetchEncryptedBalance();
-      }
     } catch (error: unknown) {
       const err = error as any;
       if (err?.message?.includes("insufficient balance")) {
@@ -311,9 +322,6 @@ function EERC() {
       const parsedAmount = parseUnits(amount, Number(decimals));
       const { transactionHash } = await privateTransfer(to, parsedAmount);
       setTxHash(transactionHash as `0x${string}`);
-      if (refetchEncryptedBalance) {
-        refetchEncryptedBalance();
-      }
     } catch (error) {
       console.error(error);
       toast.error("Transfer failed");
@@ -341,10 +349,6 @@ function EERC() {
       const parsedAmount = parseUnits(amount, erc20Decimals);
       const { transactionHash } = await deposit(parsedAmount);
       setTxHash(transactionHash as `0x${string}`);
-      if (refetchEncryptedBalance) {
-        refetchEncryptedBalance();
-      }
-      refetchErc20Balance();
     } catch (error: unknown) {
       const err = error as any;
       if (err?.message?.includes("User rejected")) {
@@ -381,10 +385,6 @@ function EERC() {
       const parsedAmount = parseUnits(amount, Number(decimals));
       const { transactionHash } = await withdraw(parsedAmount);
       setTxHash(transactionHash as `0x${string}`);
-      if (refetchEncryptedBalance) {
-        refetchEncryptedBalance();
-      }
-      refetchErc20Balance();
     } catch (error) {
       console.error(error);
       toast.error("Withdraw failed");
@@ -689,7 +689,6 @@ function EERC() {
               encryptedBalance={encryptedBalance}
               decryptedBalance={decryptedBalance}
               isDecryptionKeySet={isDecryptionKeySet}
-              refetchBalance={refetchEncryptedBalance}
               onSetAuditorKey={handleSetAuditorKey}
             />
           ) : (
@@ -703,7 +702,6 @@ function EERC() {
               isAuditorKeySet={isAuditorKeySet}
               encryptedBalance={encryptedBalance}
               decryptedBalance={decryptedBalance}
-              refetchBalance={refetchEncryptedBalance}
               handlePrivateTransfer={handlePrivateTransfer}
               onSetAuditorKey={handleSetAuditorKey}
             />

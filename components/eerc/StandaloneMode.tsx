@@ -38,7 +38,6 @@ interface StandaloneModeProps {
   encryptedBalance: bigint[];
   decryptedBalance: bigint;
   isDecryptionKeySet: boolean;
-  refetchBalance: () => void;
   onSetAuditorKey?: () => void;
 }
 
@@ -55,7 +54,6 @@ export function StandaloneMode({
   encryptedBalance,
   decryptedBalance,
   isDecryptionKeySet,
-  refetchBalance,
   onSetAuditorKey,
 }: StandaloneModeProps) {
   const { address } = useAccount();
@@ -90,7 +88,6 @@ export function StandaloneMode({
       const amount = formatAmount(mintAmount);
       await handlePrivateMint(amount);
       setMintAmount("");
-      refetchBalance();
     } catch (error) {
       console.error("Mint error:", error);
       const errorMessage = (error as any)?.reason || "Mint failed";
@@ -117,7 +114,6 @@ export function StandaloneMode({
       const amount = formatAmount(burnAmount);
       await handlePrivateBurn(amount);
       setBurnAmount("");
-      refetchBalance();
     } catch (error) {
       console.error("Burn error:", error);
       const isUserRejected = (error as any)?.details?.includes("User rejected");
@@ -156,7 +152,6 @@ export function StandaloneMode({
       await handlePrivateTransfer(transferTo, transferAmount);
       setTransferTo("");
       setTransferAmount("");
-      refetchBalance();
     } catch (error) {
       console.error("Transfer error:", error);
       const isUserRejected = (error as any)?.details?.includes("User rejected");
