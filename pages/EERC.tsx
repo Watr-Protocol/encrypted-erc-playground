@@ -284,15 +284,17 @@ function EERC() {
       const { transactionHash } = await privateBurn(amount);
       setTxHash(transactionHash as `0x${string}`);
     } catch (error: unknown) {
-      const err = error as any;
-      if (err?.message?.includes("insufficient balance")) {
+      const message = (error as { message?: string }).message;
+      if (message?.includes("insufficient balance")) {
         toast.error("Insufficient balance to burn");
-      } else if (err?.message?.includes("execution reverted")) {
+      } else if (message?.includes("execution reverted")) {
         const revertReason =
-          err?.reason || err?.message || "Unknown revert reason";
+          (error as { reason?: string }).reason ||
+          message ||
+          "Unknown revert reason";
         toast.error(`Burn failed: ${revertReason}`);
       } else {
-        toast.error(`Burning failed: ${err?.message || "Unknown error"}`);
+        toast.error(`Burning failed: ${message || "Unknown error"}`);
       }
       setIsTransactionPending(false);
       setTransactionType("");
@@ -349,17 +351,19 @@ function EERC() {
       const { transactionHash } = await deposit(parsedAmount);
       setTxHash(transactionHash as `0x${string}`);
     } catch (error: unknown) {
-      const err = error as any;
-      if (err?.message?.includes("User rejected")) {
+      const message = (error as { message?: string }).message;
+      if (message?.includes("User rejected")) {
         toast.error("Transaction rejected by user");
-      } else if (err?.message?.includes("insufficient funds")) {
+      } else if (message?.includes("insufficient funds")) {
         toast.error("Insufficient funds for transaction");
-      } else if (err?.message?.includes("execution reverted")) {
+      } else if (message?.includes("execution reverted")) {
         const revertReason =
-          err?.reason || err?.message || "Unknown revert reason";
+          (error as { reason?: string }).reason ||
+          message ||
+          "Unknown revert reason";
         toast.error(`Transaction reverted: ${revertReason}`);
       } else {
-        toast.error(`Deposit failed: ${err?.message || "Unknown error"}`);
+        toast.error(`Deposit failed: ${message || "Unknown error"}`);
       }
       setIsTransactionPending(false);
       setTransactionType("");

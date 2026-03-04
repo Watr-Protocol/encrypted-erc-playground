@@ -99,11 +99,11 @@ export function AppShell() {
                         <span className="text-sm font-medium leading-tight w-full">
                           {route.label}
                         </span>
-                        {route.description && (
+                        {"description" in route && route.description ? (
                           <span className="text-xs text-muted-foreground leading-tight w-full mt-1">
                             {route.description}
                           </span>
-                        )}
+                        ) : null}
                       </div>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

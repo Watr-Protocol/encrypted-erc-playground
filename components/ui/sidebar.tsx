@@ -1,23 +1,24 @@
-"use client"
+/* eslint-disable react-refresh/only-export-components */
+"use client";
 
-import * as React from "react"
-import { cn } from "@/utils/cn"
+import * as React from "react";
+import { cn } from "@/utils/cn";
 
 // Simple mobile detection hook
 function useIsMobile() {
-  const [isMobile, setIsMobile] = React.useState(false)
+  const [isMobile, setIsMobile] = React.useState(false);
   
   React.useEffect(() => {
     const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768)
-    }
+      setIsMobile(window.innerWidth < 768);
+    };
     
-    checkMobile()
-    window.addEventListener('resize', checkMobile)
-    return () => window.removeEventListener('resize', checkMobile)
-  }, [])
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
   
-  return isMobile
+  return isMobile;
 }
 
 type SidebarContextType = {

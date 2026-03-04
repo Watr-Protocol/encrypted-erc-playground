@@ -88,9 +88,10 @@ export function StandaloneMode({
       const amount = formatAmount(mintAmount);
       await handlePrivateMint(amount);
       setMintAmount("");
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Mint error:", error);
-      const errorMessage = (error as any)?.reason || "Mint failed";
+      const err = error as { reason?: string; message?: string };
+      const errorMessage = err.reason || err.message || "Mint failed";
       toast.error(errorMessage);
     } finally {
       setLoading("");
@@ -114,9 +115,11 @@ export function StandaloneMode({
       const amount = formatAmount(burnAmount);
       await handlePrivateBurn(amount);
       setBurnAmount("");
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Burn error:", error);
-      const isUserRejected = (error as any)?.details?.includes("User rejected");
+      const details = (error as { details?: string }).details;
+      const isUserRejected =
+        typeof details === "string" && details.includes("User rejected");
       toast.error(isUserRejected ? "Transaction rejected" : "Burn failed");
     } finally {
       setLoading("");
@@ -152,9 +155,11 @@ export function StandaloneMode({
       await handlePrivateTransfer(transferTo, transferAmount);
       setTransferTo("");
       setTransferAmount("");
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Transfer error:", error);
-      const isUserRejected = (error as any)?.details?.includes("User rejected");
+      const details = (error as { details?: string }).details;
+      const isUserRejected =
+        typeof details === "string" && details.includes("User rejected");
       toast.error(isUserRejected ? "Transaction rejected" : "Transfer failed");
     } finally {
       setLoading("");

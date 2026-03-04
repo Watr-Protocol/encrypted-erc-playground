@@ -66,15 +66,23 @@ export const routes = {
 export type RouteKey = keyof typeof routes;
 
 // Navigation metadata for sidebar and breadcrumbs
-export const navigationConfig = [
+type NavigationItem = {
+  key: RouteKey | "eerc-converter";
+  label: string;
+  path: string;
+  icon: "shield" | "coins" | "exchange";
+  description?: string;
+};
+
+export const navigationConfig: NavigationItem[] = [
   {
-    key: "eerc" as RouteKey,
+    key: "eerc",
     label: "Standalone Mode",
     path: "/ewatr?mode=standalone",
     icon: "coins",
   },
   {
-    key: "eerc-converter" as const,
+    key: "eerc-converter",
     label: "Converter Mode",
     path: "/ewatr?mode=converter",
     icon: "exchange",

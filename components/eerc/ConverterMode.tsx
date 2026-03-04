@@ -227,9 +227,11 @@ export function ConverterMode({
       setLoading("deposit");
       await handlePrivateDeposit(depositAmount);
       setDepositAmount("");
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Deposit failed:", error);
-      const isUserRejected = (error as any)?.details?.includes("User rejected");
+      const err = error as { details?: string } | { message?: string } | unknown;
+      const details = (err as { details?: string }).details;
+      const isUserRejected = typeof details === "string" && details.includes("User rejected");
       toast.error(isUserRejected ? "Transaction rejected" : "Deposit failed");
     } finally {
       setLoading("");
@@ -252,9 +254,11 @@ export function ConverterMode({
       setLoading("withdraw");
       await handlePrivateWithdraw(withdrawAmount);
       setWithdrawAmount("");
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Withdraw failed:", error);
-      const isUserRejected = (error as any)?.message?.includes("User rejected");
+      const message = (error as { message?: string }).message;
+      const isUserRejected =
+        typeof message === "string" && message.includes("User rejected");
       toast.error(
         isUserRejected ? "Transaction rejected" : "Withdrawal failed",
       );
@@ -292,9 +296,11 @@ export function ConverterMode({
       await handlePrivateTransfer(transferTo, transferAmount);
       setTransferAmount("");
       setTransferTo("");
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Transfer failed:", error);
-      const isUserRejected = (error as any)?.details?.includes("User rejected");
+      const details = (error as { details?: string }).details;
+      const isUserRejected =
+        typeof details === "string" && details.includes("User rejected");
       toast.error(isUserRejected ? "Transaction rejected" : "Transfer failed");
     } finally {
       setLoading("");
