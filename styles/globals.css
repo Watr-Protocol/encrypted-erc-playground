@@ -6,69 +6,107 @@
   /* Font families */
   --font-outfit: 'Outfit', sans-serif;
   --font-roboto-mono: 'RobotoMono-Regular', monospace;
-  
+
   /* Professional Border Radius System */
-  --radius: 0.75rem; /* 12px - Base radius for consistency */
+  --radius: 0.75rem;
+  /* 12px - Base radius for consistency */
 
   /* Tailwind CSS v3 compatible colors (HSL format) */
-  --primary: 18 76% 55%; /* #EC652B */
-  --primary-foreground: 0 0% 100%; /* #ffffff */
-  
-  /* Backgrounds (Warmth Palette) */
-  --background: 35 30% 87%; /* #e6ddd3 */
-  --foreground: 10 10% 10%; /* #1a1818 */
-  --card: 35 25% 96%; /* #f9f7f4 */
-  --card-foreground: 10 10% 10%; /* #1a1818 */
-  --popover: 35 25% 96%; /* #f9f7f4 */
-  --popover-foreground: 10 10% 10%; /* #1a1818 */
+  /* Watr primary blue (#346ddb) */
+  --primary: 220 70% 53%;
+  --primary-foreground: 0 0% 100%;
+  /* #ffffff */
 
-  /* Secondary and Muted */
-  --secondary: 35 20% 88%; /* #ece5de */
-  --secondary-foreground: 10 10% 10%; /* #1a1818 */
-  --muted: 35 15% 92%; /* #f3eee9 */
-  --muted-foreground: 0 0% 25%; /* #404040 */
+  /* Backgrounds - light neutral similar to docs.watr.org */
+  --background: 210 20% 98%;
+  /* #f9fafb */
+  --foreground: 222 47% 11%;
+  /* #111827 */
+  --card: 0 0% 100%;
+  /* #ffffff */
+  --card-foreground: 222 47% 11%;
+  /* #111827 */
+  --popover: 0 0% 100%;
+  /* #ffffff */
+  --popover-foreground: 222 47% 11%;
+  /* #111827 */
 
-  /* Accent */
-  --accent: 18 76% 55%; /* #EC652B */
-  --accent-foreground: 0 0% 100%; /* #ffffff */
-  
+  /* Secondary and Muted - based on Watr gray scale */
+  --secondary: 214 32% 91%;
+  /* #e5e7eb */
+  --secondary-foreground: 222 47% 11%;
+  /* #111827 */
+  --muted: 214 32% 91%;
+  /* #e5e7eb */
+  --muted-foreground: 215 16% 47%;
+  /* #6b7280 */
+
+  /* Accent uses the same primary blue */
+  --accent: 220 70% 53%;
+  /* #346ddb */
+  --accent-foreground: 0 0% 100%;
+  /* #ffffff */
+
   /* Border and Input */
-  --border: 18 60% 75%; /* #f5b295 */
-  --input: 18 60% 75%; /* #f5b295 */
-  --ring: 18 76% 55%; /* #EC652B */
+  --border: 214 32% 91%;
+  /* #e5e7eb */
+  --input: 214 32% 91%;
+  /* #e5e7eb */
+  --ring: 220 70% 53%;
+  /* #346ddb */
 
   /* Semantic Colors */
-  --destructive: 0 84% 60%; /* #d32f2f */
-  --destructive-foreground: 0 0% 100%; /* #ffffff */
+  --destructive: 0 84% 60%;
+  /* #d32f2f */
+  --destructive-foreground: 0 0% 100%;
+  /* #ffffff */
 }
 
 .dark {
-  /* Dark theme - HSL format for Tailwind v3 */
-  --background: 10 10% 10%; /* #1a1818 */
-  --foreground: 35 25% 96%; /* #f9f7f4 */
-  --card: 25 15% 13%; /* #23201c */
-  --card-foreground: 35 25% 96%; /* #f9f7f4 */
-  --popover: 25 15% 13%; /* #23201c */
-  --popover-foreground: 35 25% 96%; /* #f9f7f4 */
-  --primary: 18 76% 67%; /* #f18b60 - lighter for dark mode */
-  --primary-foreground: 10 10% 10%; /* #1a1818 */
-  --secondary: 25 15% 13%; /* #23201c */
-  --secondary-foreground: 35 25% 96%; /* #f9f7f4 */
-  --muted: 25 15% 13%; /* #23201c */
-  --muted-foreground: 18 60% 75%; /* #fad8ca */
-  --accent: 18 76% 67%; /* #f18b60 */
-  --accent-foreground: 10 10% 10%; /* #1a1818 */
-  --destructive: 0 84% 60%; /* #d32f2f */
-  --destructive-foreground: 35 25% 96%; /* #f9f7f4 */
-  --border: 18 60% 75%; /* #f5b295 */
-  --input: 18 60% 75%; /* #fad8ca */
-  --ring: 18 76% 67%; /* #f18b60 */
+  /* Dark theme aligned with Watr reference (#1d1d1d background) */
+  --background: 0 0% 11%;
+  /* #1d1d1d */
+  --foreground: 210 20% 98%;
+  /* #f9fafb */
+  --card: 0 0% 14%;
+  /* ~#232323 */
+  --card-foreground: 210 20% 98%;
+  /* #f9fafb */
+  --popover: 0 0% 14%;
+  /* ~#232323 */
+  --popover-foreground: 210 20% 98%;
+  /* #f9fafb */
+  --primary: 220 70% 60%;
+  /* lighter blue for dark mode */
+  --primary-foreground: 0 0% 100%;
+  /* #ffffff */
+  --secondary: 0 0% 16%;
+  /* ~#292929 */
+  --secondary-foreground: 210 20% 98%;
+  /* #f9fafb */
+  --muted: 0 0% 16%;
+  /* ~#292929 */
+  --muted-foreground: 215 20% 80%;
+  /* light gray text */
+  --accent: 220 70% 60%;
+  --accent-foreground: 0 0% 100%;
+  /* #ffffff */
+  --destructive: 0 84% 60%;
+  /* #d32f2f */
+  --destructive-foreground: 210 20% 98%;
+  /* #f9fafb */
+  --border: 0 0% 26%;
+  /* ~#424242 */
+  --input: 0 0% 26%;
+  /* ~#424242 */
+  --ring: 220 70% 60%;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground font-sans;
   }
@@ -160,19 +198,23 @@ code {
 
 /* Professional Border Radius Utilities */
 .radius-sm {
-  border-radius: calc(var(--radius) - 4px); /* 8px - Small elements */
+  border-radius: calc(var(--radius) - 4px);
+  /* 8px - Small elements */
 }
 
 .radius-default {
-  border-radius: var(--radius); /* 12px - Standard elements */
+  border-radius: var(--radius);
+  /* 12px - Standard elements */
 }
 
 .radius-lg {
-  border-radius: calc(var(--radius) + 4px); /* 16px - Large cards/containers */
+  border-radius: calc(var(--radius) + 4px);
+  /* 16px - Large cards/containers */
 }
 
 .radius-xl {
-  border-radius: calc(var(--radius) + 8px); /* 20px - Hero elements */
+  border-radius: calc(var(--radius) + 8px);
+  /* 20px - Hero elements */
 }
 
 /* Animation utilities */
@@ -188,6 +230,7 @@ code {
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -198,6 +241,7 @@ code {
     transform: translateY(10px);
     opacity: 0;
   }
+
   to {
     transform: translateY(0);
     opacity: 1;
@@ -206,11 +250,11 @@ code {
 
 /* Crypto-themed gradients */
 .gradient-crypto {
-  background: linear-gradient(135deg, #0ea5e9 0%, #22c55e 100%);
+  background: linear-gradient(135deg, #346ddb 0%, #93c5fd 100%);
 }
 
 .gradient-crypto-dark {
-  background: linear-gradient(135deg, #0284c7 0%, #16a34a 100%);
+  background: linear-gradient(135deg, #1d4ed8 0%, #346ddb 100%);
 }
 
 /* Glass morphism effect */
@@ -290,9 +334,9 @@ code {
 
 /* Action button styling */
 [data-sonner-toast] [data-button] {
-  background: #ea580c !important;
-  color: white !important;
-  border: 1px solid #ea580c !important;
+  background: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-foreground)) !important;
+  border: 1px solid hsl(var(--primary)) !important;
   border-radius: 8px !important;
   padding: 8px 12px !important;
   font-size: 12px !important;
@@ -304,7 +348,7 @@ code {
 }
 
 [data-sonner-toast] [data-button]:hover {
-  background: #c2410c !important;
+  background: hsl(var(--primary) / 0.9) !important;
 }
 
 /* Close button styling */

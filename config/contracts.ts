@@ -1,17 +1,18 @@
-// Contract addresses - WATR Testnet (Latest Deployment - Updated 2025-10-01)
+// Contract addresses - WATR Testnet (Current test deployment)
 export const CONTRACTS = {
-	EERC_STANDALONE: "0x5BB4B5Bd01A5FA7725c546D9b7b3CF0546211cAc", // Encrypted WATR (eWATR)
-	EERC_CONVERTER: "0xdc0dfB1699AB187586A06Fd6503E0e28A44B781D",
-	ERC20: "0xdD70d1c83899c700D357d1c44E1b922972e6eB0d", // Test ERC20 Token
+	// 🔹 Main Contracts
+	EERC_STANDALONE: "0xd0D392d5f4a05505682d52A66F88675BeF94b2BB", // Standalone eERC
+	EERC_CONVERTER: "0x7E0e710182f4f9A7Ef6337612adccAA2387a783e", // Converter eERC
+	ERC20: "0xcAF06D243780d7B47FC2CAbaFAEE03Ecd0c45183", // Test ERC20 Token
 	
-	// Shared Infrastructure (Required by eERC SDK)
-	REGISTRAR: "0xE1a3A0C37AA8c24Ad1f8063fBdc53D985bB6C7e9",
-	BJJ_LIBRARY: "0x1DBFDddb6C9E95Dc5AD4e676701504412924bFF0", // BabyJubJub Library
-	REGISTRATION_VERIFIER: "0x309D6bDA5CeE45DF2Ec5044a506eCF86126fe4a9",
-	MINT_VERIFIER: "0x774A9b91B323DD2457DA8612a1ADE1DCBFaF7705",
-	WITHDRAW_VERIFIER: "0x7ef62EDc224790F8B520649E1838E791B7998D1A",
-	TRANSFER_VERIFIER: "0x3ac614BacE1cDE705BfC1d70282d65A1AC3b09d0",
-	BURN_VERIFIER: "0x49c1B754Fc208c426CCEa19571fCA440EF663A05",
+	// 🔐 Shared Infrastructure (Required by eERC SDK)
+	REGISTRAR: "0x4b61EbA6C1041FD5988F1F4bF034d07BD0E7CFb2",
+	BJJ_LIBRARY: "0xcc57d77907b59198BBbaa39DE665f175eD246d79", // BabyJubJub Library
+	REGISTRATION_VERIFIER: "0x485E3b1c4A88f94c3668c51bBE263Ee67aE6f278",
+	MINT_VERIFIER: "0xe7362a0e2c469999c7E28a84c9E04A7b6C9594B0",
+	WITHDRAW_VERIFIER: "0x45c3060dEd588cB0387ddac6F24dDb238D0DA9b1",
+	TRANSFER_VERIFIER: "0xD07d5B15Ab6f95fC5d71f9B400dDB5760D92Beb2",
+	BURN_VERIFIER: "0xBF9ef079758A434330640F5bfC60950b119720c8",
 } as const;
 
 // Circuit configuration
@@ -39,8 +40,8 @@ export const CIRCUIT_CONFIG = {
 } as const;
 
 // Explorer URL - WATR Testnet
-export const EXPLORER_BASE_URL = "https://explorer-watr-testnet.cogitus.io/address/";
-export const EXPLORER_BASE_URL_TX = "https://explorer-watr-testnet.cogitus.io/tx/";
+export const EXPLORER_BASE_URL = "https://explorer.testnet.watr.org/address/";
+export const EXPLORER_BASE_URL_TX = "https://explorer.testnet.watr.org/tx/";
 
 // Mode types
 export type EERCMode = "standalone" | "converter";

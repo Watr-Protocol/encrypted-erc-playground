@@ -38,7 +38,7 @@ interface StandaloneModeProps {
   encryptedBalance: bigint[];
   decryptedBalance: bigint;
   isDecryptionKeySet: boolean;
-  refetchBalance: () => void;
+  onSetAuditorKey?: () => void;
 }
 
 export function StandaloneMode({
@@ -54,7 +54,7 @@ export function StandaloneMode({
   encryptedBalance,
   decryptedBalance,
   isDecryptionKeySet,
-  refetchBalance,
+  onSetAuditorKey,
 }: StandaloneModeProps) {
   const { address } = useAccount();
   const [selectedOperation, setSelectedOperation] = useState<string>("mint");
@@ -72,6 +72,12 @@ export function StandaloneMode({
   };
 
   const handleMint = async () => {
+    if (!isAuditorKeySet) {
+      toast.error(
+        "Auditor key is not set for this contract. Ask the admin to set it before minting.",
+      );
+      return;
+    }
     if (!mintAmount) {
       toast.error("Please enter amount to mint");
       return;
@@ -82,10 +88,10 @@ export function StandaloneMode({
       const amount = formatAmount(mintAmount);
       await handlePrivateMint(amount);
       setMintAmount("");
-      refetchBalance();
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Mint error:", error);
-      const errorMessage = (error as any)?.reason || "Mint failed";
+      const err = error as { reason?: string; message?: string };
+      const errorMessage = err.reason || err.message || "Mint failed";
       toast.error(errorMessage);
     } finally {
       setLoading("");
@@ -93,6 +99,12 @@ export function StandaloneMode({
   };
 
   const handleBurn = async () => {
+    if (!isAuditorKeySet) {
+      toast.error(
+        "Auditor key is not set for this contract. Ask the admin to set it before burning.",
+      );
+      return;
+    }
     if (!burnAmount || !decimals) {
       toast.error("Please enter amount to burn");
       return;
@@ -103,10 +115,11 @@ export function StandaloneMode({
       const amount = formatAmount(burnAmount);
       await handlePrivateBurn(amount);
       setBurnAmount("");
-      refetchBalance();
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Burn error:", error);
-      const isUserRejected = (error as any)?.details?.includes("User rejected");
+      const details = (error as { details?: string }).details;
+      const isUserRejected =
+        typeof details === "string" && details.includes("User rejected");
       toast.error(isUserRejected ? "Transaction rejected" : "Burn failed");
     } finally {
       setLoading("");
@@ -114,6 +127,12 @@ export function StandaloneMode({
   };
 
   const handleTransfer = async () => {
+    if (!isAuditorKeySet) {
+      toast.error(
+        "Auditor key is not set for this contract. Ask the admin to set it before transferring.",
+      );
+      return;
+    }
     if (!transferAmount || !transferTo) {
       toast.error("Please fill in all fields");
       return;
@@ -136,10 +155,11 @@ export function StandaloneMode({
       await handlePrivateTransfer(transferTo, transferAmount);
       setTransferTo("");
       setTransferAmount("");
-      refetchBalance();
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Transfer error:", error);
-      const isUserRejected = (error as any)?.details?.includes("User rejected");
+      const details = (error as { details?: string }).details;
+      const isUserRejected =
+        typeof details === "string" && details.includes("User rejected");
       toast.error(isUserRejected ? "Transaction rejected" : "Transfer failed");
     } finally {
       setLoading("");
@@ -220,12 +240,28 @@ export function StandaloneMode({
                 <Label className="text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wider">
                   Auditor Key Set
                 </Label>
-                <Badge
-                  variant={isAuditorKeySet ? "default" : "secondary"}
-                  className="text-xs"
-                >
-                  {isAuditorKeySet ? "Yes" : "No"}
-                </Badge>
+                <div className="flex items-center gap-2">
+                  <Badge
+                    variant={isAuditorKeySet ? "default" : "secondary"}
+                    className="text-xs"
+                  >
+                    {isAuditorKeySet ? "Yes" : "No"}
+                  </Badge>
+                  {!isAuditorKeySet &&
+                    onSetAuditorKey &&
+                    address &&
+                    owner &&
+                    address.toLowerCase() === owner.toLowerCase() && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-[11px] px-2"
+                        onClick={onSetAuditorKey}
+                      >
+                        Set Auditor Key
+                      </Button>
+                    )}
+                </div>
               </div>
             </div>
           </CardContent>

@@ -16,7 +16,6 @@ import {
   IconArrowsExchange,
 } from "@tabler/icons-react";
 import { navigationConfig } from "@/utils/router";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { WalletButton } from "@/components/wallet/WalletButton";
 
 const iconMap = {
@@ -48,10 +47,10 @@ export function AppShell() {
               />
             </div>
             <div className="flex flex-col">
-              <h2 className="text-lg font-semibold tracking-tight">
-                eWATR Toolkit
+              <h2 className="text-md font-semibold tracking-tight">
+                E-ERC Playground
               </h2>
-              <span className="text-xs text-muted-foreground">v2.0</span>
+              <span className="text-xs text-muted-foreground">v1.0</span>
             </div>
           </div>
         </SidebarHeader>
@@ -68,7 +67,7 @@ export function AppShell() {
                 const currentParams = new URLSearchParams(location.search);
                 const currentMode = currentParams.get("mode");
                 const routeParams = new URLSearchParams(
-                  route.path.split("?")[1] || ""
+                  route.path.split("?")[1] || "",
                 );
                 const routeMode = routeParams.get("mode");
                 const isActive =
@@ -100,11 +99,11 @@ export function AppShell() {
                         <span className="text-sm font-medium leading-tight w-full">
                           {route.label}
                         </span>
-                        {route.description && (
+                        {"description" in route && route.description ? (
                           <span className="text-xs text-muted-foreground leading-tight w-full mt-1">
                             {route.description}
                           </span>
-                        )}
+                        ) : null}
                       </div>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -115,7 +114,7 @@ export function AppShell() {
           {/* Copyright footer */}
           <div className="mt-auto pt-4 px-3">
             <div className="text-xs text-muted-foreground text-center py-2 border-t border-border/50">
-              © WATR 2025
+              © WATR {new Date().getFullYear()}
             </div>
           </div>
         </SidebarContent>
@@ -127,31 +126,25 @@ export function AppShell() {
       >
         <header className="flex h-20 shrink-0 items-center gap-4 border-b border-border/50 bg-card/30 px-6">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-primary to-primary/80 dark:from-primary dark:to-primary/80 radius-lg flex items-center justify-center shadow-lg">
+            {/* <div className="w-12 h-12 bg-gradient-to-br from-primary to-primary/80 dark:from-primary dark:to-primary/80 radius-lg flex items-center justify-center shadow-lg">
               <img
                 src="/wtr-light.svg"
                 alt="WATR Logo"
                 className="w-8 h-8 brightness-0 invert"
               />
-            </div>
+            </div> */}
             <div className="flex flex-col">
               <span className="text-xl font-bold text-gray-900 dark:text-slate-100">
-                Encrypted WATR Toolkit
-              </span>
-              <span className="text-sm text-gray-600 dark:text-slate-400">
-                Professional cryptographic tools
+                Encrypted ERC-20
               </span>
             </div>
           </div>
           <div className="ml-auto flex items-center gap-4">
             <WalletButton />
-            <ThemeToggle />
           </div>
         </header>
         <div className="flex flex-1 flex-col bg-background/50 min-h-screen">
-          <div className="section-padding">
-            <Outlet />
-          </div>
+          <Outlet />
         </div>
       </SidebarInset>
     </SidebarProvider>

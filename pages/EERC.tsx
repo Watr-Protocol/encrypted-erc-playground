@@ -22,7 +22,6 @@ import {
   useWalletClient,
 } from "wagmi";
 import { watrTestnet } from "../config/wagmi";
-import { ConnectButton } from "@rainbow-me/rainbowkit";
 import {
   CIRCUIT_CONFIG,
   CONTRACTS,
@@ -62,7 +61,7 @@ function EERC() {
       window.history.replaceState(
         {},
         "",
-        `${location.pathname}?${newParams.toString()}`
+        `${location.pathname}?${newParams.toString()}`,
       );
     }
   }, [location.search, location.pathname]);
@@ -74,30 +73,9 @@ function EERC() {
     window.history.replaceState(
       {},
       "",
-      `${window.location.pathname}?${params.toString()}`
+      `${window.location.pathname}?${params.toString()}`,
     );
   }, [mode]);
-
-  useEffect(() => {
-    if (txHash && isSuccess && transactionReceipt) {
-      toast.success("Transaction successful", {
-        description: `Hash: ${transactionReceipt?.transactionHash}`,
-        action: {
-          label: "View on Explorer",
-          onClick: () =>
-            window.open(
-              `${EXPLORER_BASE_URL_TX}${transactionReceipt?.transactionHash}`,
-              "_blank"
-            ),
-        },
-      });
-
-      setTxHash("" as `0x${string}`);
-      setIsRegistering(false);
-      setIsTransactionPending(false);
-      setTransactionType("");
-    }
-  }, [txHash, isSuccess, transactionReceipt]);
 
   const { address, isConnected } = useAccount();
   const publicClient = usePublicClient({ chainId: watrTestnet.id });
@@ -123,6 +101,7 @@ function EERC() {
 
   // use eerc
   const {
+    isInitialized,
     owner,
     symbol,
     isAuditorKeySet,
@@ -137,7 +116,7 @@ function EERC() {
     publicClient as CompatiblePublicClient,
     walletClient as CompatibleWalletClient,
     mode === "converter" ? CONTRACTS.EERC_CONVERTER : CONTRACTS.EERC_STANDALONE,
-    CIRCUIT_CONFIG
+    CIRCUIT_CONFIG,
   );
 
   // Removed: EERC state debug logs
@@ -155,10 +134,56 @@ function EERC() {
     refetchBalance: refetchEncryptedBalance,
   } = useEncryptedBalance(mode === "converter" ? CONTRACTS.ERC20 : undefined);
 
+  useEffect(() => {
+    if (txHash && isSuccess && transactionReceipt) {
+      if (refetchEncryptedBalance) {
+        refetchEncryptedBalance();
+      }
+
+      if (
+        transactionType === "Private Depositing" ||
+        transactionType === "Private Withdrawing"
+      ) {
+        refetchErc20Balance();
+      }
+
+      toast.success("Transaction successful", {
+        description: `Hash: ${transactionReceipt?.transactionHash}`,
+        action: {
+          label: "View on Explorer",
+          onClick: () =>
+            window.open(
+              `${EXPLORER_BASE_URL_TX}${transactionReceipt?.transactionHash}`,
+              "_blank",
+            ),
+        },
+      });
+
+      setTxHash("" as `0x${string}`);
+      setIsRegistering(false);
+      setIsTransactionPending(false);
+      setTransactionType("");
+    }
+  }, [
+    txHash,
+    isSuccess,
+    transactionReceipt,
+    transactionType,
+    refetchEncryptedBalance,
+    refetchErc20Balance,
+  ]);
   // Handle wallet registration
   const handleRegister = async () => {
     if (!isConnected || !address) {
       toast.error("Please connect your wallet first");
+      return;
+    }
+
+    // Ensure SDK is fully initialized before attempting registration
+    if (!isInitialized) {
+      toast.error(
+        "Encrypted ERC-20 is still initializing. Please try again in a moment.",
+      );
       return;
     }
 
@@ -238,9 +263,6 @@ function EERC() {
     try {
       const { transactionHash } = await privateMint(address, amount);
       setTxHash(transactionHash as `0x${string}`);
-      if (refetchEncryptedBalance) {
-        refetchEncryptedBalance();
-      }
     } catch (error) {
       console.error(error);
       toast.error("Minting failed");
@@ -261,19 +283,18 @@ function EERC() {
     try {
       const { transactionHash } = await privateBurn(amount);
       setTxHash(transactionHash as `0x${string}`);
-      if (refetchEncryptedBalance) {
-        refetchEncryptedBalance();
-      }
     } catch (error: unknown) {
-      const err = error as any;
-      if (err?.message?.includes("insufficient balance")) {
+      const message = (error as { message?: string }).message;
+      if (message?.includes("insufficient balance")) {
         toast.error("Insufficient balance to burn");
-      } else if (err?.message?.includes("execution reverted")) {
+      } else if (message?.includes("execution reverted")) {
         const revertReason =
-          err?.reason || err?.message || "Unknown revert reason";
+          (error as { reason?: string }).reason ||
+          message ||
+          "Unknown revert reason";
         toast.error(`Burn failed: ${revertReason}`);
       } else {
-        toast.error(`Burning failed: ${err?.message || "Unknown error"}`);
+        toast.error(`Burning failed: ${message || "Unknown error"}`);
       }
       setIsTransactionPending(false);
       setTransactionType("");
@@ -290,7 +311,7 @@ function EERC() {
     setTransactionType("Private Transferring");
     try {
       const { isRegistered: isToRegistered } = await isAddressRegistered(
-        to as `0x${string}`
+        to as `0x${string}`,
       );
       if (!isToRegistered) {
         toast.error("Recipient is not registered");
@@ -302,9 +323,6 @@ function EERC() {
       const parsedAmount = parseUnits(amount, Number(decimals));
       const { transactionHash } = await privateTransfer(to, parsedAmount);
       setTxHash(transactionHash as `0x${string}`);
-      if (refetchEncryptedBalance) {
-        refetchEncryptedBalance();
-      }
     } catch (error) {
       console.error(error);
       toast.error("Transfer failed");
@@ -332,22 +350,20 @@ function EERC() {
       const parsedAmount = parseUnits(amount, erc20Decimals);
       const { transactionHash } = await deposit(parsedAmount);
       setTxHash(transactionHash as `0x${string}`);
-      if (refetchEncryptedBalance) {
-        refetchEncryptedBalance();
-      }
-      refetchErc20Balance();
     } catch (error: unknown) {
-      const err = error as any;
-      if (err?.message?.includes("User rejected")) {
+      const message = (error as { message?: string }).message;
+      if (message?.includes("User rejected")) {
         toast.error("Transaction rejected by user");
-      } else if (err?.message?.includes("insufficient funds")) {
+      } else if (message?.includes("insufficient funds")) {
         toast.error("Insufficient funds for transaction");
-      } else if (err?.message?.includes("execution reverted")) {
+      } else if (message?.includes("execution reverted")) {
         const revertReason =
-          err?.reason || err?.message || "Unknown revert reason";
+          (error as { reason?: string }).reason ||
+          message ||
+          "Unknown revert reason";
         toast.error(`Transaction reverted: ${revertReason}`);
       } else {
-        toast.error(`Deposit failed: ${err?.message || "Unknown error"}`);
+        toast.error(`Deposit failed: ${message || "Unknown error"}`);
       }
       setIsTransactionPending(false);
       setTransactionType("");
@@ -372,10 +388,6 @@ function EERC() {
       const parsedAmount = parseUnits(amount, Number(decimals));
       const { transactionHash } = await withdraw(parsedAmount);
       setTxHash(transactionHash as `0x${string}`);
-      if (refetchEncryptedBalance) {
-        refetchEncryptedBalance();
-      }
-      refetchErc20Balance();
     } catch (error) {
       console.error(error);
       toast.error("Withdraw failed");
@@ -385,7 +397,7 @@ function EERC() {
   };
 
   return (
-    <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
+    <main className="min-h-screen">
       {!isConnected ? (
         <div className="container mx-auto px-6 py-16 max-w-7xl">
           <div className="text-center">
@@ -402,13 +414,12 @@ function EERC() {
               />
             </div>
             <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-100 mb-3">
-              Encrypted WATR Toolkit
+              Encrypted ERC-20
             </h1>
             <p className="text-gray-600 dark:text-slate-400 mb-8">
-              Professional cryptographic tools for secure blockchain
-              transactions
+              Encrypted ERC-20 transfers for WATR testnet tokens. Connect your
+              wallet to start using privacy-preserving balances and transfers.
             </p>
-            <ConnectButton />
           </div>
         </div>
       ) : (
@@ -436,7 +447,7 @@ function EERC() {
                 {!isRegistered && (
                   <button
                     onClick={handleRegister}
-                    disabled={isRegistering}
+                    disabled={isRegistering || !isInitialized}
                     className="w-full px-3 py-1.5 bg-primary dark:bg-primary text-primary-foreground radius-default hover:bg-primary/90 dark:hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 text-xs font-medium shadow-sm"
                   >
                     {isRegistering ? "Registering..." : "Register"}
@@ -471,43 +482,44 @@ function EERC() {
                 )}
               </div>
 
-              {/* Auditor Key Status - Only show in converter mode */}
-              {mode === "converter" && (
-                <div className="bg-white dark:bg-slate-800/50 radius-lg border border-gray-200 dark:border-slate-700/50 p-4 backdrop-blur-sm dark:shadow-lg">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wider">
-                      Auditor Key
-                    </span>
-                    <div
-                      className={`w-2 h-2 rounded-full ${
-                        isAuditorKeySet
-                          ? "bg-emerald-500 dark:bg-emerald-400"
-                          : "bg-red-500 dark:bg-red-400"
-                      }`}
-                    />
-                  </div>
-                  <div className="text-sm font-semibold text-gray-900 dark:text-slate-100 mb-2">
-                    {isAuditorKeySet ? "Set" : "Not Set"}
-                  </div>
-                  {isRegistered && !isAuditorKeySet && (
-                    <button
-                      onClick={handleSetAuditorKey}
-                      disabled={
-                        isTransactionPending ||
-                        address?.toLowerCase() !== owner?.toLowerCase()
-                      }
-                      className="w-full px-3 py-1.5 bg-primary text-primary-foreground radius-default hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 text-xs font-medium"
-                    >
-                      {isTransactionPending &&
-                      transactionType === "Setting Auditor Key"
-                        ? "Setting..."
-                        : address?.toLowerCase() !== owner?.toLowerCase()
+              {/* Auditor Key Status - applies to current mode contract */}
+              <div className="bg-white dark:bg-slate-800/50 radius-lg border border-gray-200 dark:border-slate-700/50 p-4 backdrop-blur-sm dark:shadow-lg">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wider">
+                    Auditor Key
+                  </span>
+                  <div
+                    className={`w-2 h-2 rounded-full ${
+                      isAuditorKeySet
+                        ? "bg-emerald-500 dark:bg-emerald-400"
+                        : "bg-red-500 dark:bg-red-400"
+                    }`}
+                  />
+                </div>
+                <div className="text-xs text-gray-500 dark:text-slate-400 mb-1 capitalize">
+                  {mode} contract
+                </div>
+                <div className="text-sm font-semibold text-gray-900 dark:text-slate-100 mb-2">
+                  {isAuditorKeySet ? "Set" : "Not Set"}
+                </div>
+                {isRegistered && !isAuditorKeySet && (
+                  <button
+                    onClick={handleSetAuditorKey}
+                    disabled={
+                      isTransactionPending ||
+                      address?.toLowerCase() !== owner?.toLowerCase()
+                    }
+                    className="w-full px-3 py-1.5 bg-primary text-primary-foreground radius-default hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 text-xs font-medium"
+                  >
+                    {isTransactionPending &&
+                    transactionType === "Setting Auditor Key"
+                      ? "Setting..."
+                      : address?.toLowerCase() !== owner?.toLowerCase()
                         ? "Only Owner Can Set"
                         : "Set Auditor Key"}
-                    </button>
-                  )}
-                </div>
-              )}
+                  </button>
+                )}
+              </div>
 
               {/* Current Mode */}
               <div className="bg-white dark:bg-slate-800/50 radius-lg border border-gray-200 dark:border-slate-700/50 p-4 backdrop-blur-sm dark:shadow-lg">
@@ -617,13 +629,13 @@ function EERC() {
                       Standalone Mode
                     </h3>
                     <p className="text-gray-600 dark:text-slate-300 text-sm leading-relaxed">
-                      Create and manage encrypted tokens independently. In this
-                      mode, you can mint new encrypted tokens directly to any
-                      address, burn your existing tokens, and perform private
-                      transfers between addresses. All operations use elliptic
-                      curve cryptography to ensure complete privacy - only the
-                      intended recipient can decrypt and view their token
-                      balance.
+                      Create and manage encrypted tokens in a dedicated,
+                      standalone contract. In this mode, the contract owner
+                      (admin) mints encrypted tokens to users, and registered
+                      users can then burn and privately transfer their balances.
+                      All operations use elliptic curve cryptography to ensure
+                      complete privacy — only the intended recipient can decrypt
+                      and view their token balance.
                     </p>
                   </div>
                 </div>
@@ -679,7 +691,7 @@ function EERC() {
               encryptedBalance={encryptedBalance}
               decryptedBalance={decryptedBalance}
               isDecryptionKeySet={isDecryptionKeySet}
-              refetchBalance={refetchEncryptedBalance}
+              onSetAuditorKey={handleSetAuditorKey}
             />
           ) : (
             <ConverterMode
@@ -692,8 +704,8 @@ function EERC() {
               isAuditorKeySet={isAuditorKeySet}
               encryptedBalance={encryptedBalance}
               decryptedBalance={decryptedBalance}
-              refetchBalance={refetchEncryptedBalance}
               handlePrivateTransfer={handlePrivateTransfer}
+              onSetAuditorKey={handleSetAuditorKey}
             />
           )}
         </div>

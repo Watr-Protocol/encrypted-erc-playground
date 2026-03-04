@@ -1,7 +1,12 @@
-import { useState } from "react";
-import { useReadContract, useWriteContract, useAccount } from "wagmi";
+import { useEffect, useState } from "react";
+import {
+  useAccount,
+  useReadContract,
+  useWaitForTransactionReceipt,
+  useWriteContract,
+} from "wagmi";
 import { toast } from "sonner";
-import { isAddress } from "viem";
+import { isAddress, parseUnits } from "viem";
 import {
   Card,
   CardContent,
@@ -27,6 +32,11 @@ import {
 import { formatDisplayAmount } from "../../utils/helpers";
 import { CONTRACTS } from "../../config/contracts";
 import { DEMO_TOKEN_ABI, MAX_UINT256 } from "../../utils/constants";
+import {
+  COPPER_TOKEN_ABI,
+  COPPER_TOKEN_DECIMALS,
+  COPPER_TOKEN_ADDRESS,
+} from "../../config/copperToken";
 
 interface ConverterModeProps {
   showEncryptedDetails: boolean;
@@ -38,8 +48,8 @@ interface ConverterModeProps {
   isAuditorKeySet: boolean;
   encryptedBalance: bigint[];
   decryptedBalance: bigint;
-  refetchBalance: () => void;
   handlePrivateTransfer: (to: string, amount: string) => Promise<void>;
+  onSetAuditorKey?: () => void;
 }
 
 export function ConverterMode({
@@ -52,8 +62,8 @@ export function ConverterMode({
   isAuditorKeySet,
   encryptedBalance,
   decryptedBalance,
-  refetchBalance,
   handlePrivateTransfer,
+  onSetAuditorKey,
 }: ConverterModeProps) {
   const [selectedOperation, setSelectedOperation] = useState<string>("deposit");
   const [depositAmount, setDepositAmount] = useState("");
@@ -64,7 +74,11 @@ export function ConverterMode({
   const [loading, setLoading] = useState<string>("");
 
   const { address } = useAccount();
-  const { writeContract } = useWriteContract();
+  const { writeContractAsync: writeApprove } = useWriteContract();
+  const { writeContractAsync: writeRequestTokens } = useWriteContract();
+
+  const [approveHash, setApproveHash] = useState<`0x${string}` | undefined>();
+  const [requestHash, setRequestHash] = useState<`0x${string}` | undefined>();
 
   // Read ERC20 token data
   const { data: erc20Balance, refetch: refetchErc20Balance } = useReadContract({
@@ -95,15 +109,17 @@ export function ConverterMode({
     functionName: "decimals",
   }) as { data: number };
 
-  // Read timeUntilNextRequest for demo token
-  const { data: timeUntilNextRequest, refetch: refetchTimeUntilNextRequest } =
-    useReadContract({
-      address: CONTRACTS.ERC20,
-      abi: DEMO_TOKEN_ABI,
-      functionName: "timeUntilNextRequest",
-      args: address ? [address] : undefined,
-      query: { enabled: Boolean(address) },
-    }) as { data: bigint; refetch: () => void };
+  const { isSuccess: approveSuccess } = useWaitForTransactionReceipt({
+    hash: approveHash,
+    query: { enabled: Boolean(approveHash) },
+    confirmations: 1,
+  });
+
+  const { isSuccess: requestSuccess } = useWaitForTransactionReceipt({
+    hash: requestHash,
+    query: { enabled: Boolean(requestHash) },
+    confirmations: 1,
+  });
 
   const handleCopy = async (text: string, id: string) => {
     await navigator.clipboard.writeText(text);
@@ -114,7 +130,7 @@ export function ConverterMode({
   const formatAllowanceDisplay = (
     allowance: bigint | undefined,
     decimals: number | undefined,
-    symbol: string | undefined
+    symbol: string | undefined,
   ) => {
     if (!allowance || !decimals) return "Loading...";
 
@@ -134,58 +150,74 @@ export function ConverterMode({
       setLoading("approve");
       toast.info("Approve in progress...");
 
-      writeContract({
+      const hash = await writeApprove({
         address: CONTRACTS.ERC20,
         abi: DEMO_TOKEN_ABI,
         functionName: "approve",
         args: [CONTRACTS.EERC_CONVERTER, MAX_UINT256],
       });
 
+      setApproveHash(hash);
       toast.success("Approval transaction submitted successfully!");
-
-      // Refresh allowance after a delay
-      setTimeout(() => {
-        refetchAllowance();
-      }, 2000);
     } catch (error) {
       console.error("Approval failed:", error);
       toast.error("Approval transaction failed. Please try again.");
     } finally {
-      setTimeout(() => {
-        setLoading("");
-      }, 2000);
+      setLoading("");
     }
   };
 
   const handleRequestTokens = async () => {
+    if (!address) {
+      toast.error("Connect your wallet to request Copper Tokens.");
+      return;
+    }
+
+    // Use either the on-chain decimals (if loaded) or the known constant.
+    const decimals = erc20Decimals ?? COPPER_TOKEN_DECIMALS;
+
     try {
       setLoading("request");
-      toast.info("Requesting test tokens...");
+      toast.info("Requesting 100 Copper Tokens...");
 
-      writeContract({
-        address: CONTRACTS.ERC20,
-        abi: DEMO_TOKEN_ABI,
-        functionName: "requestTokens",
+      const amount = parseUnits("100", decimals);
+
+      const hash = await writeRequestTokens({
+        address: COPPER_TOKEN_ADDRESS,
+        abi: COPPER_TOKEN_ABI,
+        functionName: "mintLimited",
+        args: [address, amount],
       });
 
-      toast.success("Token request submitted successfully!");
-
-      // Refresh balances and time after a delay
-      setTimeout(() => {
-        refetchErc20Balance();
-        refetchTimeUntilNextRequest();
-      }, 2000);
+      setRequestHash(hash);
+      toast.success("Copper token request submitted successfully!");
     } catch (error) {
-      console.error("Request tokens failed:", error);
-      toast.error("Token request failed. Please try again.");
+      console.error("Request Copper Tokens failed:", error);
+      toast.error("Copper token request failed. Please try again.");
     } finally {
-      setTimeout(() => {
-        setLoading("");
-      }, 2000);
+      setLoading("");
     }
   };
 
+  useEffect(() => {
+    if (approveSuccess) {
+      refetchAllowance();
+    }
+  }, [approveSuccess, refetchAllowance]);
+
+  useEffect(() => {
+    if (requestSuccess) {
+      refetchErc20Balance();
+    }
+  }, [requestSuccess, refetchErc20Balance]);
+
   const handleDeposit = async () => {
+    if (!isAuditorKeySet) {
+      toast.error(
+        "Auditor key is not set for this contract. Ask the admin to set it before depositing.",
+      );
+      return;
+    }
     if (!depositAmount) {
       toast.error("Please enter a valid deposit amount");
       return;
@@ -195,11 +227,11 @@ export function ConverterMode({
       setLoading("deposit");
       await handlePrivateDeposit(depositAmount);
       setDepositAmount("");
-      refetchBalance();
-      refetchErc20Balance();
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Deposit failed:", error);
-      const isUserRejected = (error as any)?.details?.includes("User rejected");
+      const err = error as { details?: string } | { message?: string } | unknown;
+      const details = (err as { details?: string }).details;
+      const isUserRejected = typeof details === "string" && details.includes("User rejected");
       toast.error(isUserRejected ? "Transaction rejected" : "Deposit failed");
     } finally {
       setLoading("");
@@ -207,6 +239,12 @@ export function ConverterMode({
   };
 
   const handleWithdraw = async () => {
+    if (!isAuditorKeySet) {
+      toast.error(
+        "Auditor key is not set for this contract. Ask the admin to set it before withdrawing.",
+      );
+      return;
+    }
     if (!withdrawAmount) {
       toast.error("Please enter withdrawal amount");
       return;
@@ -216,13 +254,13 @@ export function ConverterMode({
       setLoading("withdraw");
       await handlePrivateWithdraw(withdrawAmount);
       setWithdrawAmount("");
-      refetchBalance();
-      refetchErc20Balance();
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Withdraw failed:", error);
-      const isUserRejected = (error as any)?.message?.includes("User rejected");
+      const message = (error as { message?: string }).message;
+      const isUserRejected =
+        typeof message === "string" && message.includes("User rejected");
       toast.error(
-        isUserRejected ? "Transaction rejected" : "Withdrawal failed"
+        isUserRejected ? "Transaction rejected" : "Withdrawal failed",
       );
     } finally {
       setLoading("");
@@ -230,6 +268,12 @@ export function ConverterMode({
   };
 
   const handleTransfer = async () => {
+    if (!isAuditorKeySet) {
+      toast.error(
+        "Auditor key is not set for this contract. Ask the admin to set it before transferring.",
+      );
+      return;
+    }
     if (!transferAmount || !transferTo) {
       toast.error("Please enter transfer amount and recipient address");
       return;
@@ -252,10 +296,11 @@ export function ConverterMode({
       await handlePrivateTransfer(transferTo, transferAmount);
       setTransferAmount("");
       setTransferTo("");
-      refetchBalance();
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Transfer failed:", error);
-      const isUserRejected = (error as any)?.details?.includes("User rejected");
+      const details = (error as { details?: string }).details;
+      const isUserRejected =
+        typeof details === "string" && details.includes("User rejected");
       toast.error(isUserRejected ? "Transaction rejected" : "Transfer failed");
     } finally {
       setLoading("");
@@ -265,7 +310,7 @@ export function ConverterMode({
   // Input validation for amounts (max 2 decimal places)
   const handleAmountChange = (
     value: string,
-    setter: (value: string) => void
+    setter: (value: string) => void,
   ) => {
     const trimmedValue = value.trim();
     if (/^\d*\.?\d{0,2}$/.test(trimmedValue)) {
@@ -344,12 +389,28 @@ export function ConverterMode({
                 <Label className="text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wider">
                   Auditor Key Set
                 </Label>
-                <Badge
-                  variant={isAuditorKeySet ? "default" : "secondary"}
-                  className="text-xs"
-                >
-                  {isAuditorKeySet ? "Yes" : "No"}
-                </Badge>
+                <div className="flex items-center gap-2">
+                  <Badge
+                    variant={isAuditorKeySet ? "default" : "secondary"}
+                    className="text-xs"
+                  >
+                    {isAuditorKeySet ? "Yes" : "No"}
+                  </Badge>
+                  {!isAuditorKeySet &&
+                    onSetAuditorKey &&
+                    address &&
+                    owner &&
+                    address.toLowerCase() === owner.toLowerCase() && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-[11px] px-2"
+                        onClick={onSetAuditorKey}
+                      >
+                        Set Auditor Key
+                      </Button>
+                    )}
+                </div>
               </div>
             </div>
           </CardContent>
@@ -408,7 +469,7 @@ export function ConverterMode({
                       {formatAllowanceDisplay(
                         erc20Allowance,
                         erc20Decimals,
-                        erc20Symbol
+                        erc20Symbol,
                       )}
                     </div>
                     <Button
@@ -425,31 +486,22 @@ export function ConverterMode({
 
                 <div className="space-y-2">
                   <Label className="text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wider">
-                    Request Test Tokens
+                    Request Copper Tokens
                   </Label>
                   <div className="flex items-center gap-2">
                     <div className="text-xs text-gray-600 dark:text-slate-400 flex-1">
-                      {timeUntilNextRequest &&
-                      typeof timeUntilNextRequest === "bigint" &&
-                      timeUntilNextRequest > 0n
-                        ? `Next in ${timeUntilNextRequest.toString()}s`
-                        : "Ready to request"}
+                      Request 100 Copper Tokens to test converter mode.
                     </div>
                     <Button
                       onClick={handleRequestTokens}
                       variant="outline"
                       size="sm"
                       className="h-7 text-xs shadow-sm"
-                      disabled={
-                        loading === "request" ||
-                        (timeUntilNextRequest !== undefined &&
-                          typeof timeUntilNextRequest === "bigint" &&
-                          timeUntilNextRequest > 0n)
-                      }
+                      disabled={loading === "request"}
                     >
                       {loading === "request"
                         ? "Requesting..."
-                        : "Request ERC-20"}
+                        : "Request Copper Tokens"}
                     </Button>
                   </div>
                 </div>

@@ -141,3 +141,6 @@ Desktop.ini
 
 # Debug
 .vscode/chrome/
+docs/
+contract-context/
+memory-bank/

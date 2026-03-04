@@ -1,19 +1,19 @@
 "use client"
 
 import * as React from "react"
-import { createContext, useContext, useEffect, useState } from "react"
+import { createContext, useContext, useEffect } from "react"
 
 type Theme = "dark" | "light" | "system"
 
-type ThemeProviderProps = {
+type ThemeProviderProps = Readonly<{
   children: React.ReactNode
   defaultTheme?: Theme
   storageKey?: string
-}
+}>
 
 type ThemeProviderState = {
   theme: Theme
-  setTheme: (theme: Theme) => void
+  setTheme: (theme?: Theme) => void
 }
 
 const initialState: ThemeProviderState = {
@@ -25,39 +25,26 @@ const ThemeProviderContext = createContext<ThemeProviderState>(initialState)
 
 export function ThemeProvider({
   children,
-  defaultTheme = "system",
   storageKey = "vite-ui-theme",
   ...props
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(
-    () => (localStorage.getItem(storageKey) as Theme) || defaultTheme
-  )
-
   useEffect(() => {
-    const root = window.document.documentElement
+    const root = globalThis.document.documentElement
 
     root.classList.remove("light", "dark")
+    root.classList.add("dark")
+  }, [])
 
-    if (theme === "system") {
-      const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
-        .matches
-        ? "dark"
-        : "light"
-
-      root.classList.add(systemTheme)
-      return
-    }
-
-    root.classList.add(theme)
-  }, [theme])
-
-  const value = {
-    theme,
-    setTheme: (theme: Theme) => {
-      localStorage.setItem(storageKey, theme)
-      setTheme(theme)
-    },
-  }
+  const value = React.useMemo(
+    () => ({
+      theme: "dark" as Theme,
+      setTheme: () => {
+        const forcedTheme: Theme = "dark"
+        globalThis.localStorage.setItem(storageKey, forcedTheme)
+      },
+    }),
+    [storageKey],
+  )
 
   return (
     <ThemeProviderContext.Provider {...props} value={value}>
@@ -66,6 +53,7 @@ export function ThemeProvider({
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useTheme = () => {
   const context = useContext(ThemeProviderContext)
 
