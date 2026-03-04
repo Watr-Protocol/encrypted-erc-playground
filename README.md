@@ -270,11 +270,6 @@ The React SPA only type-checks and lints the code at the repo root. The `contrac
   - A transaction banner shows the hash and type (e.g., “Private Depositing”).
   - A **View on Explorer** link opens `https://explorer.testnet.watr.org/tx/{hash}`.
 
-For full persona-based flows (Owner, User A/B, optional Auditor), see:
-
-- `docs/create.md`
-- `docs/user-guide.md`
-
 ---
 
 ## 🔧 Configuration
